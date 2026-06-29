@@ -1,0 +1,44 @@
+services:
+
+  # Express + TypeScript API
+  api:
+    build: ./36A-Web-Api
+    container_name: 36a-api-container
+    ports:
+      - "8089:8089"
+    environment:
+      - NODE_ENV=production
+      - PORT=8089
+      - MONGODB_URL=mongodb://mongo:27017/class-36a-db # internally it is still in 27017
+    depends_on:
+      - mongo
+
+  # Next.js frontend
+  web:
+    build:
+      context: ./36A-Web-Next
+      args:
+        # At build time, Next.js can reach the API via Docker service name
+        NEXT_PUBLIC_API_BASE_URL: http://api:8089
+    container_name: 36a-next-container
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - NEXT_PUBLIC_API_BASE_URL=http://api:8089
+    depends_on:
+      - api
+
+  # MongoDB database
+  mongo:
+    image: mongo:8
+    container_name: 36a-mongo-container
+    ports:
+      - "27018:27017"
+    volumes:
+      # Persist data across container restarts
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
